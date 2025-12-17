@@ -1,0 +1,42 @@
+import requests
+import time
+import telegram
+
+BOT_TOKEN = '8529118969:AAHkcUehHAd6jyHgBml1Q_HXdnb7h_th9VE'
+CHAT_ID = 741069727
+EVENT_ID = 'ET00474320'
+POLL_INTERVAL = 7
+
+bot = telegram.Bot(token=BOT_TOKEN)
+last_status = None
+
+def check_bms_event():
+    global last_status
+    url = f'https://in.bookmyshow.com/bmsapi/events/{EVENT_ID}/details'
+    try:
+        resp = requests.get(url, timeout=5)
+        data = resp.json()
+        
+        inventory = data.get('inventoryCount', 0)
+        sale_status = data.get('status', '').upper()
+        
+        message = None
+        if sale_status == 'ACTIVE' and inventory > 0:
+            if last_status != 'LIVE':
+                message = f"🚨 BOOKMYSHOW SALE LIVE!\nEvent: India vs Pakistan ICC T20 WC 2026\nTickets Available: {inventory}"
+                last_status = 'LIVE'
+        elif sale_status == 'ACTIVE' and inventory == 0:
+            if last_status != 'PREPARING':
+                message = f"⚠️ BookMyShow Update\nSale preparing soon for India vs Pakistan ICC T20 WC 2026"
+                last_status = 'PREPARING'
+        else:
+            last_status = sale_status
+        
+        if message:
+            bot.send_message(chat_id=CHAT_ID, text=message)
+    except Exception as e:
+        print("Error checking event:", e)
+
+while True:
+    check_bms_event()
+    time.sleep(POLL_INTERVAL)
